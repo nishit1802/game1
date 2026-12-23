@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; background: #333; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+  canvas { background: #4caf50; border: 5px solid #222; }
+</style>
+</head>
+<body>
+<canvas id="track" width="800" height="600"></canvas>
+<script>
+const canvas = document.getElementById('track');
+const ctx = canvas.getContext('2d');
+
+const keys = {};
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+class Car {
+  constructor(x, y, color, isPlayer = false) {
+    this.x = x;
+    this.y = y;
+    this.width = 30;
+    this.height = 50;
+    this.color = color;
+    this.speed = 0;
+    this.maxSpeed = isPlayer ? 7 : 5 + Math.random() * 2;
+    this.accel = 0.1;
+    this.friction = 0.02;
+    this.heading = 0;
+    this.isPlayer = isPlayer;
+  }
+
+  update() {
+    if (this.isPlayer) {
+      if (keys['ArrowUp'] || keys['KeyW']) this.speed += this.accel;
+      if (keys['ArrowDown'] || keys['KeyS']) this.speed -= this.accel;
+      if (keys['ArrowLeft'] || keys['KeyA']) this.x -= 3;
+      if (keys['ArrowRight'] || keys['KeyD']) this.x += 3;
+    } else {
+      // AI logic: drive forward with slight speed variance
+      this.speed = this.maxSpeed - Math.random() * 1;
+      // Slight random steering to simulate racing
+      if (Math.random() < 0.05) this.x += (Math.random() - 0.5) * 4;
+    }
+
+    this.speed = Math.max(-2, Math.min(this.maxSpeed, this.speed));
+    if (this.speed > 0) this.speed -= this.friction;
+    if (this.speed < 0) this.speed += this.friction;
+    if (Math.abs(this.speed) < this.friction) this.speed = 0;
+
+    this.y -= this.speed;
+
+    // Reset loop for endless scrolling race
+    if (this.y < -100) this.y = canvas.height + 100;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.fillStyle = this.color;
+    ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);
+    // Windshield
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-this.width/3, -this.height/4, (this.width/3)*2, this.height/4);
+    ctx.restore();
+  }
+}
+
+const player = new Car(400, 500, 'red', true);
+const cars = [
+  player,
+  new Car(250, 450, 'blue'),
+  new Car(325, 470, 'yellow'),
+  new Car(475, 430, 'white'),
+  new Car(550, 480, 'orange')
+];
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw simple road lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 4;
+  for (let i = 0; i < 4; i++) {
+    ctx.setLineDash([20, 20]);
+    ctx.beginPath();
+    ctx.moveTo(200 + i * 133, 0);
+    ctx.lineTo(200 + i * 133, canvas.height);
+    ctx.stroke();
+  }
+
+  cars.forEach(car => {
+    car.update();
+    car.draw();
+  });
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
